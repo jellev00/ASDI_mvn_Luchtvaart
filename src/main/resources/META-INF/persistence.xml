@@ -9,16 +9,16 @@
     <persistence-unit name="luchtvaart" transaction-type="RESOURCE_LOCAL">
         <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
 
-        <!-- Haal een regel pas uit commentaar wanneer die entiteit bestaat.
-             Een klasse die nog niet bestaat, laat het opstarten mislukken. -->
-        <!-- <class>domein.Persoon</class> -->
-        <!-- <class>domein.Piloot</class> -->
-        <!-- <class>domein.Passagier</class> -->
-        <!-- <class>domein.Luchtvaartmaatschappij</class> -->
-        <!-- <class>domein.Vliegtuig</class> -->
-        <!-- <class>domein.Luchthaven</class> -->
-        <!-- <class>domein.Vlucht</class> -->
-        <!-- <class>domein.Boeking</class> -->
+        <!-- Alle entiteiten, ook de abstracte superklasse Persoon. Enums horen hier NIET:
+             dat zijn geen entiteiten. -->
+        <class>domein.Persoon</class>
+        <class>domein.Piloot</class>
+        <class>domein.Passagier</class>
+        <class>domein.Luchtvaartmaatschappij</class>
+        <class>domein.Vliegtuig</class>
+        <class>domein.Luchthaven</class>
+        <class>domein.Vlucht</class>
+        <class>domein.Boeking</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
