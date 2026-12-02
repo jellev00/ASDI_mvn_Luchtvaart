@@ -59,6 +59,26 @@ public class StartUp {
             toon("Polymorfe zoekopdracht op Persoon");
             dc.zoekPersonen("peeters").forEach(System.out::println);
 
+            // ---------- FASE 6: overzichten ----------
+            toon("Aantal vluchten per maatschappij (groupingBy + counting)");
+            System.out.println(dc.geefAantalVluchtenPerMaatschappij());
+
+            toon("Vroegste vlucht per vluchtnummer (toMap met merge-functie)");
+            System.out.println(dc.geefVroegsteVluchtPerNummer());
+
+            toon("Drukst bezette vlucht (toMap + generieke methode via entrySet)");
+            System.out.println(dc.geefDrukstBezetteVlucht());
+
+            toon("Vertrekken per luchthaven (Map -> String)");
+            System.out.println(dc.geefVertrekkenPerLuchthaven());
+
+            toon("Omzet per klasse (toMap met BigDecimal::add)");
+            System.out.println(dc.geefOmzetPerKlasse());
+
+            toon("Bemanning en passagiers van SN123_2026-12-01 (wildcard)");
+            System.out.println("piloten:    " + dc.geefBemanning("SN123_2026-12-01"));
+            System.out.println("passagiers: " + dc.geefPassagiers("SN123_2026-12-01"));
+
             toon("Onbestaande luchthaven: moet mislukken");
             probeer(() -> dc.maakVlucht("SN777", LocalDateTime.of(2026, 12, 30, 8, 0),
                     "OO-SNA", "BRU", "XXX"));

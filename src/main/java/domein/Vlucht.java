@@ -139,11 +139,15 @@ public class Vlucht {
 
     // ---------- Observer (PropertyChangeSupport) ----------
 
-    // TODO fase 5/6 (TDD): eerst tests schrijven voor ongeldige statusovergangen
-    // (bv. GELAND -> GEPLAND), daarna hier de controle toevoegen.
+    // FASE 5: een ongeldige overgang (bv. GELAND -> GEPLAND) gooit een exception
+    // VOOR de status wijzigt, dus dan wordt ook geen enkele listener verwittigd.
     public void setStatus(VluchtStatus nieuweStatus) {
         if (nieuweStatus == null) {
             throw new IllegalArgumentException("status moet ingevuld zijn");
+        }
+        if (!status.kanOvergaanNaar(nieuweStatus)) {
+            throw new IllegalArgumentException("ongeldige statusovergang van %s naar %s"
+                    .formatted(status, nieuweStatus));
         }
         VluchtStatus oud = this.status;
         this.status = nieuweStatus;
@@ -171,9 +175,40 @@ public class Vlucht {
     }
 
     // package-private: enkel de constructor van Boeking roept dit op.
-    // TODO fase 5/6 (TDD): regels voor volle vlucht, bezette stoel, geannuleerde vlucht.
+    // FASE 5: de drie boekingsregels. Gooit één ervan een exception, dan mislukt
+    // de constructor van Boeking en bestaat de boeking dus niet.
     void voegBoekingToe(Boeking boeking) {
+        if (!status.isBoekbaar()) {
+            throw new IllegalArgumentException("op een vlucht met status %s kan je niet boeken"
+                    .formatted(status));
+        }
+        if (boekingen.size() >= vliegtuig.getCapaciteit()) {
+            throw new IllegalArgumentException("vlucht %s is volzet".formatted(getSleutel()));
+        }
+        if (isStoelBezet(boeking.getStoelnummer())) {
+            throw new IllegalArgumentException("stoel %s is al bezet".formatted(boeking.getStoelnummer()));
+        }
         boekingen.add(boeking);
+    }
+
+    // FASE 5: ook gebruikt door Boeking.wijzigStoelnummer
+    public boolean isStoelBezet(String stoelnummer) {
+        if (stoelnummer == null) {
+            return false;
+        }
+        return boekingen.stream()
+                .anyMatch(b -> b.getStoelnummer().equalsIgnoreCase(stoelnummer.trim()));
+    }
+
+    /*
+     * FASE 6: bezettingsgraad tussen 0.0 en 1.0 (bv. 0.5 = half vol).
+     * Kan nooit door 0 delen: de constructor van Vliegtuig eist capaciteit > 0.
+     * (double): anders is het een deling van twee ints, en 1 / 2 geeft dan 0.
+     * Geen kolom in de databank: de annotaties staan op de attributen (field access),
+     * dus JPA negeert deze getter.
+     */
+    public double getBezettingsgraad() {
+        return (double) boekingen.size() / vliegtuig.getCapaciteit();
     }
 
     // FASE 4: package-private, opgeroepen door de DomeinController bij het annuleren

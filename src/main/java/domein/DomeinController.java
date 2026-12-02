@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /*
  * Het enige aanspreekpunt van de UI. De UI krijgt GEEN entiteiten terug, enkel
@@ -127,8 +128,11 @@ public class DomeinController {
     // =====================================================================
 
     // CREATE - geeft het id van de nieuwe boeking terug
-    // TODO fase 5 (TDD): regels voor geannuleerde/vertrokken vlucht, volle vlucht, bezette stoel
-    public long boekVlucht(String sleutel, String paspoortnummer, String stoelnummer,
+    // De boekingsregels (status, volzet, bezette stoel) zitten in Vlucht.voegBoekingToe.
+    // FASE 5: returntype Long i.p.v. long. In een Mockito-test schrijft niemand de
+    // boeking echt weg, dus blijft het id null: met long gaf dat een NullPointerException
+    // (unboxing). Die fout kwam pas aan het licht door de test.
+    public Long boekVlucht(String sleutel, String paspoortnummer, String stoelnummer,
                            Klasse klasse, BigDecimal prijs) {
         Vlucht vlucht = zoekVlucht(sleutel);
         Passagier passagier = persoonRepo.geefPassagier(paspoortnummer);
@@ -159,6 +163,54 @@ public class DomeinController {
             boeking.getVlucht().verwijderBoeking(boeking); // inverse side consistent houden
             boekingRepo.delete(boeking);
         });
+    }
+
+    // =====================================================================
+    // FASE 6: OVERZICHTEN (Map-verwerkingen en generieke methoden)
+    // De DomeinController haalt de lijsten op via de DAO's, laat VluchtStatistiek
+    // het eigenlijke werk doen en geeft de UI enkel Strings terug.
+    // =====================================================================
+
+    public String geefAantalVluchtenPerMaatschappij() {
+        return GeneriekeMethoden.mapNaarString(
+                VluchtStatistiek.aantalVluchtenPerMaatschappij(vluchtRepo.findAll()));
+    }
+
+    public String geefVroegsteVluchtPerNummer() {
+        return GeneriekeMethoden.mapNaarString(
+                VluchtStatistiek.vroegsteVluchtPerNummer(vluchtRepo.findAll()));
+    }
+
+    // Map<String, Double> + de generieke methode met upper bound (Double is Comparable)
+    public String geefDrukstBezetteVlucht() {
+        Map<String, Double> bezetting = VluchtStatistiek.bezettingsgraadPerVlucht(vluchtRepo.findAll());
+        // %d met Math.round: een geheel percentage, zonder decimaal teken.
+        // (%.1f zou "50,0" tonen bij Belgische en "50.0" bij Engelse instellingen.)
+        return GeneriekeMethoden.sleutelMetHoogsteWaarde(bezetting)
+                .map(sleutel -> "%s (%d%%)".formatted(sleutel, Math.round(bezetting.get(sleutel) * 100)))
+                .orElse("er zijn geen vluchten");
+    }
+
+    public String geefVertrekkenPerLuchthaven() {
+        return VluchtStatistiek.vertrekkenPerLuchthaven(vluchtRepo.findAll());
+    }
+
+    public String geefOmzetPerKlasse() {
+        return GeneriekeMethoden.mapNaarString(
+                VluchtStatistiek.omzetPerKlasse(boekingRepo.findAll()));
+    }
+
+    // List<Piloot> -> werkt dankzij List<? extends Persoon> in toonNamen
+    public String geefBemanning(String sleutel) {
+        return GeneriekeMethoden.toonNamen(zoekVlucht(sleutel).getPiloten());
+    }
+
+    // List<Passagier> -> dezelfde generieke methode
+    public String geefPassagiers(String sleutel) {
+        List<Passagier> passagiers = zoekVlucht(sleutel).getBoekingen().stream()
+                .map(Boeking::getPassagier)
+                .toList();
+        return GeneriekeMethoden.toonNamen(passagiers);
     }
 
     // =====================================================================

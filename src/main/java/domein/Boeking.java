@@ -75,10 +75,13 @@ public class Boeking {
     }
 
     // FASE 4: nodig voor de "Update" van de Boeking-CRUD.
-    // TODO fase 5 (TDD): controleren dat de nieuwe stoel niet al bezet is op deze vlucht.
+    // FASE 5: de nieuwe stoel mag niet bezet zijn op deze vlucht
     public void wijzigStoelnummer(String nieuwStoelnummer) {
         if (nieuwStoelnummer == null || nieuwStoelnummer.isBlank()) {
             throw new IllegalArgumentException("stoelnummer moet ingevuld zijn");
+        }
+        if (vlucht.isStoelBezet(nieuwStoelnummer)) {
+            throw new IllegalArgumentException("stoel %s is al bezet".formatted(nieuwStoelnummer.trim()));
         }
         this.stoelnummer = nieuwStoelnummer.trim().toUpperCase();
     }
