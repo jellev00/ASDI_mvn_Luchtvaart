@@ -15,19 +15,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/*
- * Maatschappij 1 - n Vlucht, BIDIRECTIONEEL.
- * - Vlucht is de owning side (@ManyToOne, bevat de foreign key MAATSCHAPPIJ_ID).
- *   Een @ManyToOne is altijd de owning side.
- * - Hier staat de inverse side: mappedBy = "maatschappij" verwijst naar het
- *   ATTRIBUUT maatschappij in Vlucht. Zonder mappedBy zou JPA twee aparte relaties
- *   maken (met een extra tussentabel).
- * - Enkel wijzigingen aan de owning side gaan naar de databank. De applicatie moet
- *   zelf de inverse side (deze lijst) consistent houden: dat doet de constructor
- *   van Vlucht via voegVluchtToe.
- *
- * Maatschappij - Vliegtuig is GERICHT (Vliegtuig -> Maatschappij): de vloot als
- * lijst hebben we nergens nodig, dus hier geen List<Vliegtuig>.
+/**
+ * Domeinentiteit voor een luchtvaartmaatschappij. Cursusonderwerp: JPA,
+ * bidirectionele @OneToMany/@ManyToOne-relatie met Vlucht. Vlucht is de owning
+ * side (bevat de foreign key MAATSCHAPPIJ_ID; een @ManyToOne is altijd de owning
+ * side); hier staat de inverse side (mappedBy = "maatschappij"). Enkel de owning
+ * side wordt naar de databank geschreven, dus houdt de constructor van Vlucht via
+ * voegVluchtToe deze lijst zelf consistent. Maatschappij - Vliegtuig is gericht
+ * (Vliegtuig -> Maatschappij): een lijst met de vloot is hier niet nodig.
  */
 @Entity
 @Table(name = "maatschappijen")
@@ -41,13 +36,18 @@ public class Luchtvaartmaatschappij {
 
     private String naam;
 
+    // unique = true, length = 2: de IATA-code is altijd 2 tekens en uniek
     @Column(unique = true, length = 2)
     private String iataCode; // bv. "SN" voor Brussels Airlines
 
-    // meerwaardige relatie: standaard LAZY geladen
+    // mappedBy = "maatschappij": inverse side, meerwaardige relatie, standaard LAZY geladen
     @OneToMany(mappedBy = "maatschappij")
     private final List<Vlucht> vluchten = new ArrayList<>();
 
+    /**
+     * Maakt een maatschappij met een geldige naam en IATA-code.
+     * @throws IllegalArgumentException als naam ontbreekt of de IATA-code niet uit 2 tekens bestaat
+     */
     public Luchtvaartmaatschappij(String naam, String iataCode) {
         if (naam == null || naam.isBlank()) {
             throw new IllegalArgumentException("naam moet ingevuld zijn");
@@ -59,25 +59,37 @@ public class Luchtvaartmaatschappij {
         this.iataCode = iataCode.trim().toUpperCase();
     }
 
-    // package-private: enkel Vlucht (zelfde package) roept dit op, zodat beide kanten
-    // van de relatie altijd samen aangepast worden
+    /**
+     * Voegt een vlucht toe aan deze maatschappij als ze er nog niet bij staat.
+     * Package-private: enkel Vlucht (zelfde package) roept dit op, zodat owning
+     * en inverse side altijd samen aangepast worden.
+     */
     void voegVluchtToe(Vlucht vlucht) {
         if (!vluchten.contains(vlucht)) {
             vluchten.add(vlucht);
         }
     }
 
-    // FASE 4: package-private, opgeroepen door Vlucht.ontkoppel() bij het verwijderen
-    // van een vlucht. Zo blijft de inverse side (deze lijst) consistent.
+    /**
+     * Verwijdert een vlucht uit deze maatschappij. Package-private, opgeroepen
+     * door Vlucht.ontkoppel() bij het verwijderen van een vlucht, zodat de
+     * inverse side consistent blijft.
+     */
     void verwijderVlucht(Vlucht vlucht) {
         vluchten.remove(vlucht);
     }
 
-    // eigen getter (Lombok maakt er dan geen): niemand buiten de klasse kan de lijst wijzigen
+    /**
+     * Geeft een niet-wijzigbare kijk op de vluchten; een eigen getter (in plaats
+     * van Lombok) zodat niemand buiten de klasse de lijst zelf kan wijzigen.
+     */
     public List<Vlucht> getVluchten() {
         return Collections.unmodifiableList(vluchten);
     }
 
+    /**
+     * Leesbare weergave met naam en IATA-code.
+     */
     @Override
     public String toString() {
         return "%s (%s)".formatted(naam, iataCode);

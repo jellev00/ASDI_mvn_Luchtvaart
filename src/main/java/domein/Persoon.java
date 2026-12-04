@@ -14,20 +14,15 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 
-/*
- * Abstracte superklasse van Piloot en Passagier.
- *
- * - @Entity (en niet @MappedSuperclass): Persoon krijgt een eigen tabel en je kan
- *   Persoon bevragen. De named query Persoon.findByNaam geeft piloten EN passagiers
- *   terug (polymorfie). Met een @MappedSuperclass kan dat niet.
- * - JOINED (tabel per subklasse): de hoogste entiteitklasse kiest de strategie.
- *   Tabel PERSONEN bevat id, naam, geboortedatum (+ DTYPE die EclipseLink toevoegt).
- *   PILOTEN en PASSAGIERS bevatten enkel hun eigen velden; hun primary key is
- *   tegelijk een foreign key naar PERSONEN.
- *   Waarom JOINED: beide subklassen hebben echt eigen velden, het sluit aan bij het
- *   OO-ontwerp en bij normalisatie (voorkeur in de cursus).
- * - Op persistentievlak maakt "abstract" geen verschil: ook een abstracte klasse
- *   kan een entiteit zijn.
+/**
+ * Abstracte basisklasse van Piloot en Passagier; zit in de domeinlaag, onder de
+ * DomeinController en boven de repository/JPA-laag.
+ * Cursusonderwerp: JPA-overerving. Persoon is bewust een @Entity met
+ * {@code InheritanceType.JOINED} en geen @MappedSuperclass: zo krijgt Persoon een
+ * eigen tabel PERSONEN en kan de named query {@code Persoon.findByNaam} piloten
+ * én passagiers polymorf teruggeven, wat met een @MappedSuperclass niet kan.
+ * PILOTEN en PASSAGIERS bevatten enkel hun eigen kolommen; hun primary key is
+ * tegelijk foreign key naar PERSONEN.
  */
 @Entity
 @Table(name = "personen")
@@ -38,21 +33,28 @@ import java.time.LocalDate;
 @Getter
 public abstract class Persoon {
 
+    // IDENTITY: MySQL kent de waarde toe (autonumber-kolom)
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // autonumber in MySQL
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String naam;
 
     private LocalDate geboortedatum;
 
-    // protected: enkel subklassen roepen deze constructor op (via super(...))
+    /**
+     * Legt naam en geboortedatum vast via de bewakende setters.
+     * Protected: enkel Piloot en Passagier roepen dit op via {@code super(...)}.
+     */
     protected Persoon(String naam, LocalDate geboortedatum) {
         setNaam(naam);
         setGeboortedatum(geboortedatum);
     }
 
-    // private setters met controle: een object kan nooit in een ongeldige toestand komen
+    /**
+     * Bewaakt dat de naam niet leeg is.
+     * @throws IllegalArgumentException als naam null of blank is
+     */
     private void setNaam(String naam) {
         if (naam == null || naam.isBlank()) {
             throw new IllegalArgumentException("naam moet ingevuld zijn");
@@ -60,6 +62,10 @@ public abstract class Persoon {
         this.naam = naam.trim();
     }
 
+    /**
+     * Bewaakt dat de geboortedatum ingevuld en niet in de toekomst is.
+     * @throws IllegalArgumentException als geboortedatum null of na vandaag is
+     */
     private void setGeboortedatum(LocalDate geboortedatum) {
         if (geboortedatum == null || geboortedatum.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("geboortedatum is ongeldig");
@@ -67,6 +73,9 @@ public abstract class Persoon {
         this.geboortedatum = geboortedatum;
     }
 
+    /**
+     * Leesbare weergave met naam en het werkelijke (sub)klassetype.
+     */
     @Override
     public String toString() {
         return "%s (%s)".formatted(naam, getClass().getSimpleName());

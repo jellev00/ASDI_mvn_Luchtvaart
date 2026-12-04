@@ -5,36 +5,27 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/*
- * FASE 6: eigen generieke methoden (leerstof Generics.pdf).
- * Elke methode toont een andere vorm:
- *
- *   sleutelMetHoogsteWaarde  type parameters met een UPPER BOUND  <K, V extends Comparable<V>>
- *   toonNamen                UPPER BOUNDED WILDCARD               List<? extends Persoon>
- *   mapNaarString            UNBOUNDED WILDCARD                   Map<?, ?>
- *
- * static utility class: geen toestand, dus geen objecten nodig.
+/**
+ * Bundelt eigen generieke methoden, los van de repository-laag.
+ * Cursusonderwerp: Generics. Elke methode toont een andere vorm:
+ * sleutelMetHoogsteWaarde (type parameters met een upper bound), toonNamen
+ * (upper bounded wildcard) en mapNaarString (unbounded wildcard).
+ * Static utility class (private constructor): geen toestand, dus geen objecten nodig.
  */
 public final class GeneriekeMethoden {
 
     private GeneriekeMethoden() {
     }
 
-    /*
-     * Geeft de sleutel met de grootste waarde terug, voor EENDER welke Map.
-     *
-     * <K, V extends Comparable<V>> = de type parameter section, tussen de modifiers
-     * en het returntype. Daar DECLAREER je de onbekende types.
-     *  - K: type van de sleutel, mag alles zijn (we doen er niets mee behalve teruggeven)
-     *  - V: type van de waarde. Upper bound: V moet Comparable<V> zijn, anders kan
-     *       je twee waarden niet vergelijken (geen compareTo). Integer, Long, Double,
-     *       BigDecimal, String, enums... voldoen allemaal.
-     *       Geef je een Map met waarden die niet Comparable zijn, dan weigert de
-     *       COMPILER de oproep (typecontrole tijdens compilatie).
-     *
-     * Verwerking via entrySet(): elk koppel (Map.Entry) heeft getKey() en getValue().
-     * Optional: een lege Map heeft geen maximum. Zo hoeft de aanroeper niet met null
-     * te werken.
+    /**
+     * Geeft de sleutel met de grootste waarde terug, voor eender welke Map.
+     * {@code <K, V extends Comparable<V>>} is de type parameter section: K is het
+     * type van de sleutel (vrij, enkel teruggegeven) en V het type van de waarde,
+     * met als upper bound Comparable&lt;V&gt; omdat twee waarden anders niet
+     * vergelijkbaar zijn (geen compareTo). Door type erasure bestaat deze controle
+     * enkel tijdens compilatie: de compiler weigert de oproep als V geen
+     * Comparable is. Optional: een lege Map heeft geen maximum, zo moet de
+     * aanroeper niet met null werken.
      */
     public static <K, V extends Comparable<V>> Optional<K> sleutelMetHoogsteWaarde(Map<K, V> map) {
         if (map == null) {
@@ -45,17 +36,14 @@ public final class GeneriekeMethoden {
                 .map(Map.Entry::getKey);
     }
 
-    /*
-     * Namen van eender welke lijst personen, gescheiden door een komma.
-     *
-     * Waarom een wildcard? Een List<Piloot> is GEEN List<Persoon>, ook al is Piloot
-     * een subklasse van Persoon (anders zou je een Passagier in een lijst piloten
-     * kunnen stoppen). Met List<Persoon> als parameter zou toonNamen(vlucht.getPiloten())
-     * dus niet compileren.
-     * List<? extends Persoon> aanvaardt List<Persoon>, List<Piloot> en List<Passagier>.
-     *
-     * PECS: de lijst LEVERT gegevens aan de methode (we lezen er enkel uit), ze is
-     * een Producer -> Extends. Iets toevoegen (behalve null) kan niet.
+    /**
+     * Geeft de namen van eender welke lijst personen terug, gescheiden door een komma.
+     * Een {@code List<Piloot>} is géén {@code List<Persoon>} (ook al is Piloot een
+     * subklasse van Persoon), anders zou je een Passagier in een lijst piloten
+     * kunnen stoppen. {@code List<? extends Persoon>} (upper bounded wildcard)
+     * aanvaardt wel List&lt;Persoon&gt;, List&lt;Piloot&gt; én List&lt;Passagier&gt;.
+     * Volgens PECS is de lijst hier een Producer (ze levert gegevens aan de
+     * methode, we lezen enkel), dus Extends; iets toevoegen kan niet.
      */
     public static String toonNamen(List<? extends Persoon> personen) {
         if (personen == null) {
@@ -66,17 +54,14 @@ public final class GeneriekeMethoden {
                 .collect(Collectors.joining(", "));
     }
 
-    /*
-     * Zet een Map om naar één String: één regel "sleutel: waarde" per koppel,
-     * in de volgorde van de Map (bij een TreeMap dus gesorteerd).
-     *
-     * Map<?, ?>: unbounded wildcard. De methode gebruikt enkel toString() van de
-     * sleutels en waarden, en dat is een methode van Object. Het type maakt dus
-     * niet uit (Generics.pdf 5.5: "Gebruikt de methode enkel methoden van Object,
-     * gebruik dan een unbounded wildcard").
-     *
-     * "\n" en niet System.lineSeparator(): dat is "\r\n" op Windows en "\n" op Mac,
-     * en dan zouden de tests op het ene toestel slagen en op het andere falen.
+    /**
+     * Zet een Map om naar één String: één regel "sleutel: waarde" per koppel, in
+     * de volgorde van de Map (bij een TreeMap dus gesorteerd).
+     * {@code Map<?, ?>} is een unbounded wildcard: de methode gebruikt enkel
+     * toString() van sleutels en waarden, een methode van Object, dus maakt het
+     * concrete type niet uit. "\n" en niet System.lineSeparator(): dat laatste is
+     * "\r\n" op Windows en "\n" op Mac, waardoor tests op het ene toestel zouden
+     * slagen en op het andere falen.
      */
     public static String mapNaarString(Map<?, ?> map) {
         if (map == null) {
