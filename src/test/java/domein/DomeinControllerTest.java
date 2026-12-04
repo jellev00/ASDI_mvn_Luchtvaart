@@ -31,13 +31,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/*
- * Test van de DomeinController ZONDER databank.
- * De 5 DAO's zijn mocks: wij bepalen wat ze teruggeven (when/thenReturn) en we
- * controleren achteraf welke methoden opgeroepen werden (verify).
- *
- * Elke test volgt de 4 stappen uit info_Mockito.pdf:
- *   1. mock trainen   2. echte methode oproepen   3. assertions   4. verify
+/**
+ * Unit tests van DomeinController, met Mockito: de 5 DAO's zijn mocks, zodat
+ * de CRUD-logica getest wordt zonder echte databank. Wij bepalen wat elke
+ * mock teruggeeft (when/thenReturn) en controleren achteraf welke methoden
+ * erop opgeroepen werden (verify).
+ * Elke test volgt dezelfde vier stappen: mock trainen, de echte methode
+ * oproepen, assertions, en verify.
  */
 @ExtendWith(MockitoExtension.class) // JUnit uitbreiden met Mockito: maakt de mocks aan
 class DomeinControllerTest {
@@ -53,8 +53,8 @@ class DomeinControllerTest {
     @Mock
     private PersoonDao persoonRepo;
 
-    // Het ECHTE object dat we testen. Mockito roept de grootste constructor op
-    // (constructor injection) en geeft daar de 5 mocks aan mee, elk op type.
+    // het ECHTE object dat getest wordt: Mockito roept de grootste constructor
+    // op (constructor injection) en geeft daar de 5 mocks aan mee, elk op type
     @InjectMocks
     private DomeinController dc;
 
@@ -69,6 +69,9 @@ class DomeinControllerTest {
     private Vlucht vlucht;
     private Passagier lisa;
 
+    /**
+     * Maakt de echte domeinobjecten aan die de mocks in de tests teruggeven.
+     */
     @BeforeEach
     void setUp() {
         sn = new Luchtvaartmaatschappij("Brussels Airlines", "SN");
@@ -81,6 +84,13 @@ class DomeinControllerTest {
 
     // =================== CRUD Vlucht ===================
 
+    /**
+     * Gegeven een nog onbestaand vluchtnummer, geschreven met spaties en
+     * kleine letters, dan maakt maakVlucht de vlucht aan met een genormaliseerde
+     * sleutel en wordt ze via insert weggeschreven binnen een gecommit te
+     * transactie. any(Vlucht.class): het nieuwe Vlucht-object wordt IN de
+     * methode gemaakt, de test kent die referentie dus niet; any aanvaardt elke Vlucht.
+     */
     @Test
     void maakVluchtLukt() {
         // 1. mock trainen
@@ -89,28 +99,29 @@ class DomeinControllerTest {
         when(luchthavenRepo.geefLuchthaven("BRU")).thenReturn(bru);
         when(luchthavenRepo.geefLuchthaven("LHR")).thenReturn(lhr);
 
-        // 2. echte methode (met spaties en kleine letters: moet genormaliseerd worden)
+        // 2. echte methode
         String sleutel = dc.maakVlucht(" sn999 ", LocalDateTime.of(2026, 12, 24, 14, 0),
                 "OO-SNA", "BRU", "LHR");
 
         // 3. assertions
         assertEquals("SN999_2026-12-24", sleutel);
 
-        // 4. verify. any(Vlucht.class): het nieuwe Vlucht-object wordt IN de methode
-        // gemaakt, de test kent die referentie dus niet. any aanvaardt elke Vlucht.
+        // 4. verify
         verify(vluchtRepo).insert(any(Vlucht.class));
         verify(vluchtRepo).commitTransaction();
     }
 
+    /**
+     * Gegeven een vluchtnummer dat op deze datum al bestaat, dan gooit
+     * maakVlucht een exception en wordt het vliegtuig niet eens opgezocht,
+     * laat staan dat er een transactie start. lenient(): we trainen
+     * vliegtuigRepo wel, maar in dit scenario mag die niet opgeroepen worden;
+     * zonder lenient zou Mockito klagen over een "unnecessary stubbing".
+     * times(0) controleert net dat die oproep nooit gebeurde.
+     */
     @Test
     void dubbeleVluchtWordtNietAangemaakt() {
         when(vluchtRepo.geefVluchtenMetNummer("SN123")).thenReturn(List.of(vlucht));
-        /*
-         * lenient (Mockito.pdf, slide 17-18): we trainen deze methode, maar in dit
-         * scenario mag ze NIET opgeroepen worden. Zonder lenient klaagt Mockito over
-         * een "unnecessary stubbing". Hieronder controleren we met times(0) dat de
-         * controller het vliegtuig niet eens opzoekt als de vlucht al bestaat.
-         */
         lenient().when(vliegtuigRepo.geefVliegtuig("OO-SNA")).thenReturn(a320);
 
         assertThrows(IllegalArgumentException.class,
@@ -120,6 +131,11 @@ class DomeinControllerTest {
         verify(vluchtRepo, times(0)).startTransaction();
     }
 
+    /**
+     * Wanneer de sleutel null, leeg of enkel witruimte is, dan gooit
+     * verwijderVlucht een exception zonder de databank te raadplegen
+     * (findAll wordt nooit opgeroepen, times(0)).
+     */
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" "})
@@ -129,6 +145,10 @@ class DomeinControllerTest {
         verify(vluchtRepo, times(0)).findAll();
     }
 
+    /**
+     * Gegeven een vlucht zonder boekingen, dan verwijdert verwijderVlucht ze
+     * en wordt ook de inverse side (Maatschappij.vluchten) bijgewerkt.
+     */
     @Test
     void vluchtZonderBoekingenWordtVerwijderd() {
         when(vluchtRepo.findAll()).thenReturn(List.of(vlucht));
@@ -137,9 +157,13 @@ class DomeinControllerTest {
 
         verify(vluchtRepo).delete(vlucht);
         verify(vluchtRepo).commitTransaction();
-        assertFalse(sn.getVluchten().contains(vlucht)); // inverse side bijgewerkt
+        assertFalse(sn.getVluchten().contains(vlucht));
     }
 
+    /**
+     * Gegeven een vlucht met een boeking, dan gooit verwijderVlucht een
+     * exception en wordt delete nooit opgeroepen, noch een transactie gestart.
+     */
     @Test
     void vluchtMetBoekingenWordtNietVerwijderd() {
         new Boeking(vlucht, lisa, "12A", Klasse.ECONOMY, new BigDecimal("129.99"));
@@ -147,11 +171,14 @@ class DomeinControllerTest {
 
         assertThrows(IllegalArgumentException.class, () -> dc.verwijderVlucht(SLEUTEL));
 
-        // het belangrijkste: delete werd NOOIT opgeroepen
         verify(vluchtRepo, times(0)).delete(vlucht);
         verify(vluchtRepo, times(0)).startTransaction();
     }
 
+    /**
+     * Gegeven een sleutel die niet bij een bestaande vlucht hoort, dan gooit
+     * verwijderVlucht een exception en wordt delete niet opgeroepen.
+     */
     @Test
     void onbestaandeVluchtVerwijderenGeeftException() {
         when(vluchtRepo.findAll()).thenReturn(List.of(vlucht));
@@ -161,6 +188,11 @@ class DomeinControllerTest {
         verify(vluchtRepo, times(0)).delete(vlucht);
     }
 
+    /**
+     * Gegeven een toegelaten nieuwe status (BOARDING, VERTRAAGD of
+     * GEANNULEERD), dan past wijzigStatus de status toe en committeert de
+     * transactie zonder rollback.
+     */
     @ParameterizedTest
     @EnumSource(value = VluchtStatus.class, names = {"BOARDING", "VERTRAAGD", "GEANNULEERD"})
     void geldigeStatuswijzigingWordtBewaard(VluchtStatus nieuweStatus) {
@@ -173,13 +205,17 @@ class DomeinControllerTest {
         verify(vluchtRepo, times(0)).rollbackTransaction();
     }
 
+    /**
+     * Gegeven een ongeldige statusovergang (GEPLAND naar GELAND), dan start
+     * de transactie wel, maar wordt ze teruggedraaid (rollback) en nooit
+     * gecommit, en blijft de status ongewijzigd: dit test inTransactie zelf.
+     */
     @Test
     void ongeldigeStatuswijzigingGeeftRollback() {
         when(vluchtRepo.findAll()).thenReturn(List.of(vlucht));
 
         assertThrows(IllegalArgumentException.class, () -> dc.wijzigStatus(SLEUTEL, VluchtStatus.GELAND));
 
-        // test van inTransactie: start, fout, rollback - en GEEN commit
         verify(vluchtRepo).startTransaction();
         verify(vluchtRepo).rollbackTransaction();
         verify(vluchtRepo, times(0)).commitTransaction();
@@ -188,6 +224,11 @@ class DomeinControllerTest {
 
     // =================== CRUD Boeking ===================
 
+    /**
+     * Gegeven een boekbare vlucht en een bestaande passagier, dan maakt
+     * boekVlucht de boeking aan, voegt ze toe aan de vlucht en schrijft ze
+     * weg binnen een gecommit te transactie.
+     */
     @Test
     void boekenLukt() {
         when(vluchtRepo.findAll()).thenReturn(List.of(vlucht));
@@ -201,6 +242,11 @@ class DomeinControllerTest {
         verify(vluchtRepo).commitTransaction();
     }
 
+    /**
+     * Gegeven een geannuleerde vlucht, dan gooit boekVlucht een exception
+     * voordat er zelfs een transactie gestart wordt, en blijft de
+     * boekingenlijst van de vlucht leeg.
+     */
     @Test
     void boekenOpGeannuleerdeVluchtSchrijftNietsWeg() {
         vlucht.setStatus(VluchtStatus.GEANNULEERD);
@@ -211,9 +257,13 @@ class DomeinControllerTest {
                 () -> dc.boekVlucht(SLEUTEL, "EP1234567", "12A", Klasse.ECONOMY, new BigDecimal("129.99")));
 
         assertTrue(vlucht.getBoekingen().isEmpty());
-        verify(vluchtRepo, times(0)).startTransaction(); // er werd zelfs geen transactie gestart
+        verify(vluchtRepo, times(0)).startTransaction();
     }
 
+    /**
+     * Gegeven een bestaande boeking, dan verwijdert annuleerBoeking ze zowel
+     * uit de databank als uit de boekingenlijst van haar vlucht (inverse side bijgewerkt).
+     */
     @Test
     void boekingAnnulerenVerwijdertZeOveral() {
         Boeking boeking = new Boeking(vlucht, lisa, "12A", Klasse.ECONOMY, new BigDecimal("129.99"));
@@ -223,12 +273,17 @@ class DomeinControllerTest {
 
         verify(boekingRepo).delete(boeking);
         verify(vluchtRepo).commitTransaction();
-        assertTrue(vlucht.getBoekingen().isEmpty()); // inverse side bijgewerkt
+        assertTrue(vlucht.getBoekingen().isEmpty());
     }
 
+    /**
+     * Gegeven een boekingsnummer dat niet bestaat (get geeft null, zoals
+     * em.find bij een onbestaande sleutel), dan gooit annuleerBoeking een
+     * exception zonder een transactie te starten.
+     */
     @Test
     void onbestaandeBoekingAnnulerenGeeftException() {
-        when(boekingRepo.get(99L)).thenReturn(null); // em.find geeft null als niets gevonden
+        when(boekingRepo.get(99L)).thenReturn(null);
 
         assertThrows(IllegalArgumentException.class, () -> dc.annuleerBoeking(99L));
 
@@ -237,6 +292,11 @@ class DomeinControllerTest {
 
     // =================== overige ===================
 
+    /**
+     * Gegeven een naam met spaties errond, dan haalt zoekPersonen zowel
+     * piloten als passagiers op (polymorfe zoekopdracht) en geeft de
+     * doorgegeven naam aan de DAO zonder de omringende spaties.
+     */
     @Test
     void zoekPersonenGeeftPilotenEnPassagiers() {
         Piloot jan = new Piloot("Jan Peeters", LocalDate.of(1980, 3, 14), "BE-001", 12000);
@@ -246,6 +306,6 @@ class DomeinControllerTest {
         List<String> resultaat = dc.zoekPersonen("  peeters ");
 
         assertEquals(List.of("Jan Peeters (Piloot)", "Jana Peeters (Passagier)"), resultaat);
-        verify(persoonRepo).zoekOpNaam("peeters"); // spaties werden eerst weggehaald
+        verify(persoonRepo).zoekOpNaam("peeters");
     }
 }

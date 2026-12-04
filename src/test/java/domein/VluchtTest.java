@@ -21,16 +21,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/*
+/**
  * Unit tests van Vlucht: constructor, sleutel, Observer en boekingsregels.
- * Geen databank nodig: we werken met gewone Java-objecten (JPA doet hier niets).
+ * Zonder Mockito: Vlucht, Boeking, Piloot, ... zijn gewone Java-objecten, geen
+ * databank nodig, dus geen mocks om te trainen.
  */
 class VluchtTest {
 
     private static final LocalDateTime VERTREK = LocalDateTime.of(2026, 12, 1, 9, 30);
 
-    // TEST FIXTURE: in elke @Test nodig, dus private attributen die in @BeforeEach
-    // opnieuw aangemaakt worden. Zo is elke test onafhankelijk van de andere.
+    // test fixture: in elke @Test nodig, dus private attributen die in @BeforeEach
+    // opnieuw aangemaakt worden, zodat elke test onafhankelijk van de andere is
     private Luchtvaartmaatschappij sn;
     private Vliegtuig klein;
     private Luchthaven bru;
@@ -41,6 +42,11 @@ class VluchtTest {
     private Passagier jana;
     private Piloot jan;
 
+    /**
+     * Maakt voor elke test een nieuwe maatschappij, een klein vliegtuig (2
+     * plaatsen, voor de volle-vlucht-tests), twee luchthavens, een geplande
+     * vlucht en drie passagiers plus één piloot aan.
+     */
     @BeforeEach
     void setUp() {
         sn = new Luchtvaartmaatschappij("Brussels Airlines", "SN");
@@ -54,30 +60,45 @@ class VluchtTest {
         jan = new Piloot("Jan Peeters", LocalDate.of(1980, 3, 14), "BE-001", 12000);
     }
 
-    // hulpmethode: vermijdt dubbele code in de testen
+    /**
+     * Boekt een stoel voor passagier op de testvlucht; vermijdt dubbele code
+     * in de testen hieronder.
+     */
     private Boeking boek(Passagier passagier, String stoel) {
         return new Boeking(vlucht, passagier, stoel, Klasse.ECONOMY, new BigDecimal("100.00"));
     }
 
     // ---------- constructor en sleutel ----------
 
+    /**
+     * Gegeven een nieuwe vlucht, dan is haar status GEPLAND.
+     */
     @Test
     void nieuweVluchtHeeftStatusGepland() {
         assertEquals(VluchtStatus.GEPLAND, vlucht.getStatus());
     }
 
+    /**
+     * Gegeven een nieuwe vlucht, dan staat ze ook in de lijst van haar
+     * maatschappij: de inverse side (Maatschappij.vluchten) is consistent.
+     */
     @Test
     void nieuweVluchtStaatInDeLijstVanDeMaatschappij() {
-        // controleert dat de inverse side (Maatschappij.vluchten) consistent is
         assertTrue(sn.getVluchten().contains(vlucht));
     }
 
+    /**
+     * Gegeven een vlucht, dan bestaat haar sleutel uit vluchtnummer en datum.
+     */
     @Test
     void sleutelBestaatUitVluchtnummerEnDatum() {
         assertEquals("SN123_2026-12-01", vlucht.getSleutel());
     }
 
-    // null, "" en enkel witruimte: ongeldige Strings (JUNIT.pdf: "Wat te testen (Strings)")
+    /**
+     * Wanneer het vluchtnummer null, leeg of enkel witruimte is, dan gooit de
+     * constructor een IllegalArgumentException.
+     */
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
@@ -86,12 +107,20 @@ class VluchtTest {
                 () -> new Vlucht(nummer, VERTREK, sn, klein, bru, lhr));
     }
 
+    /**
+     * Wanneer vertrek- en aankomstluchthaven dezelfde luchthaven zijn, dan
+     * gooit de constructor een IllegalArgumentException.
+     */
     @Test
     void zelfdeVertrekEnAankomstGeeftException() {
         assertThrows(IllegalArgumentException.class,
                 () -> new Vlucht("SN124", VERTREK, sn, klein, bru, bru));
     }
 
+    /**
+     * Wanneer het vliegtuig bij een andere maatschappij hoort dan de
+     * opgegeven maatschappij, dan gooit de constructor een IllegalArgumentException.
+     */
     @Test
     void vliegtuigVanAndereMaatschappijGeeftException() {
         Luchtvaartmaatschappij kl = new Luchtvaartmaatschappij("KLM", "KL");
@@ -101,10 +130,14 @@ class VluchtTest {
 
     // ---------- Observer ----------
 
+    /**
+     * Wanneer de status geldig wijzigt, dan verwittigt de Observer de
+     * geregistreerde listener met de property "status" en de oude en nieuwe waarde.
+     * De listener is hier een methodereferentie events::add, die elk event in
+     * een lijst stopt.
+     */
     @Test
     void geldigeStatuswijzigingVerwittigtDeListener() {
-        // De listener is hier een lambda die elk event in een lijst stopt.
-        // events::add is een methodereferentie: (evt) -> events.add(evt)
         List<PropertyChangeEvent> events = new ArrayList<>();
         vlucht.addPropertyChangeListener(events::add);
 
@@ -116,6 +149,11 @@ class VluchtTest {
         assertEquals(VluchtStatus.BOARDING, events.getFirst().getNewValue());
     }
 
+    /**
+     * Wanneer de statuswijziging ongeldig is, dan gooit setStatus een
+     * exception VOOR de status wijzigt: de listener wordt niet verwittigd en
+     * de status blijft ongewijzigd.
+     */
     @Test
     void ongeldigeStatuswijzigingVerwittigtNiemandEnWijzigtNiets() {
         List<PropertyChangeEvent> events = new ArrayList<>();
@@ -129,11 +167,10 @@ class VluchtTest {
 
     // ---------- boekingsregels ----------
 
-    /*
-     * @MethodSource: de testgevallen komen uit een static methode die een
-     * Stream<Arguments> teruggeeft. Elk Arguments-object is één testgeval en mag
-     * OBJECTEN bevatten (hier een List), wat met @CsvSource niet kan.
-     * Elk pad is een geldige reeks statuswijzigingen naar een NIET-boekbare status.
+    /**
+     * Levert reeksen statuswijzigingen die elk uitkomen op een status waarop
+     * niet meer geboekt kan worden. @MethodSource laat toe dat elk testgeval
+     * (een Arguments-object) een List als argument bevat, wat met @CsvSource niet kan.
      */
     private static Stream<Arguments> padenNaarNietBoekbareStatus() {
         return Stream.of(
@@ -145,6 +182,11 @@ class VluchtTest {
         );
     }
 
+    /**
+     * Gegeven een vlucht die via pad naar een niet-boekbare status overgaat,
+     * dan gooit een nieuwe boeking een IllegalArgumentException en blijft de
+     * boekingenlijst leeg.
+     */
     @ParameterizedTest
     @MethodSource("padenNaarNietBoekbareStatus")
     void boekenOpNietBoekbareVluchtKanNiet(List<VluchtStatus> pad) {
@@ -154,6 +196,10 @@ class VluchtTest {
         assertTrue(vlucht.getBoekingen().isEmpty());
     }
 
+    /**
+     * Gegeven een vlucht met status GEPLAND of VERTRAAGD, dan lukt een
+     * nieuwe boeking en staat ze in de boekingenlijst van de vlucht (inverse side consistent).
+     */
     @ParameterizedTest
     @EnumSource(value = VluchtStatus.class, names = {"GEPLAND", "VERTRAAGD"})
     void boekenOpBoekbareVluchtLukt(VluchtStatus status) {
@@ -164,19 +210,26 @@ class VluchtTest {
         Boeking boeking = boek(lisa, "1A");
 
         assertEquals(1, vlucht.getBoekingen().size());
-        assertTrue(vlucht.getBoekingen().contains(boeking)); // inverse side consistent
+        assertTrue(vlucht.getBoekingen().contains(boeking));
     }
 
+    /**
+     * Gegeven een vlucht met capaciteit 2 waarop al 2 boekingen staan
+     * (grenswaarde), dan gooit een derde boeking een IllegalArgumentException.
+     */
     @Test
     void volleVluchtKanNietMeerGeboektWorden() {
         boek(lisa, "1A");
-        boek(tom, "1B"); // capaciteit 2 bereikt (grenswaarde)
+        boek(tom, "1B");
 
         assertThrows(IllegalArgumentException.class, () -> boek(jana, "1C"));
         assertEquals(2, vlucht.getBoekingen().size());
     }
 
-    // ook kleine letters en spaties moeten als dezelfde stoel herkend worden
+    /**
+     * Gegeven een bezette stoel "1A", dan gooit een nieuwe boeking op
+     * dezelfde stoel (ook in kleine letters of met spaties) een IllegalArgumentException.
+     */
     @ParameterizedTest
     @ValueSource(strings = {"1A", "1a", " 1A "})
     void bezetteStoelKanNietOpnieuwGeboektWorden(String stoel) {
@@ -185,6 +238,11 @@ class VluchtTest {
         assertThrows(IllegalArgumentException.class, () -> boek(tom, stoel));
     }
 
+    /**
+     * Gegeven twee boekingen op stoel "1A" en "1B", dan gooit het wijzigen
+     * van de tweede boeking naar de al bezette stoel "1A" een
+     * IllegalArgumentException en blijft haar stoelnummer ongewijzigd.
+     */
     @Test
     void stoelWijzigenNaarBezetteStoelKanNiet() {
         boek(lisa, "1A");
@@ -194,6 +252,10 @@ class VluchtTest {
         assertEquals("1B", vanTom.getStoelnummer());
     }
 
+    /**
+     * Gegeven een boeking op stoel "1A", dan lukt het wijzigen naar de vrije
+     * stoel "2c" en wordt het stoelnummer in hoofdletters opgeslagen.
+     */
     @Test
     void stoelWijzigenNaarVrijeStoelLukt() {
         Boeking vanLisa = boek(lisa, "1A");
@@ -205,6 +267,11 @@ class VluchtTest {
 
     // ---------- bemanning ----------
 
+    /**
+     * Gegeven een piloot die al in de bemanning zit, dan gooit een tweede
+     * voegPilootToe voor dezelfde piloot een IllegalArgumentException en
+     * blijft de bemanning op 1 piloot staan.
+     */
     @Test
     void dezelfdePilootTweeKeerToevoegenKanNiet() {
         vlucht.voegPilootToe(jan);

@@ -22,11 +22,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/*
- * FASE 6: test van de overzichten in de DomeinController, met mocks.
- * Aparte testklasse (i.p.v. DomeinControllerTest uitbreiden): één testklasse per
- * onderwerp blijft overzichtelijk. De rekenlogica zelf zit al in VluchtStatistiekTest;
- * hier testen we dat de controller de juiste DAO gebruikt en het resultaat juist toont.
+/**
+ * Unit tests van de overzichtsmethoden in DomeinController, met Mockito-mocks
+ * voor de 5 DAO's. Aparte testklasse (in plaats van DomeinControllerTest
+ * uitbreiden): één testklasse per onderwerp blijft overzichtelijk. De
+ * rekenlogica zelf zit al in VluchtStatistiekTest; hier wordt enkel getest
+ * dat de controller de juiste DAO gebruikt en het resultaat juist toont.
  */
 @ExtendWith(MockitoExtension.class)
 class DomeinControllerStatistiekTest {
@@ -50,6 +51,10 @@ class DomeinControllerStatistiekTest {
     private Boeking economy;
     private Boeking business;
 
+    /**
+     * Maakt twee vluchten met gekende bezettingsgraad, hun bemanning en één
+     * boeking per vlucht (telkens een andere klasse) aan.
+     */
     @BeforeEach
     void setUp() {
         Luchtvaartmaatschappij sn = new Luchtvaartmaatschappij("Brussels Airlines", "SN");
@@ -69,6 +74,10 @@ class DomeinControllerStatistiekTest {
         business = new Boeking(kwart, tom, "1A", Klasse.BUSINESS, new BigDecimal("349.00"));
     }
 
+    /**
+     * Gegeven twee vluchten met verschillende bezettingsgraad, dan geeft
+     * geefDrukstBezetteVlucht de sleutel en het percentage van de drukste terug.
+     */
     @Test
     void drukstBezetteVlucht() {
         when(vluchtRepo.findAll()).thenReturn(List.of(kwart, half));
@@ -77,23 +86,35 @@ class DomeinControllerStatistiekTest {
         verify(vluchtRepo).findAll();
     }
 
+    /**
+     * Gegeven geen vluchten, dan geeft geefDrukstBezetteVlucht de
+     * standaardmelding terug (lege Map -> lege Optional -> orElse(...)).
+     */
     @Test
     void drukstBezetteVluchtZonderVluchten() {
         when(vluchtRepo.findAll()).thenReturn(List.of());
 
-        // lege Map -> lege Optional -> orElse(...)
         assertEquals("er zijn geen vluchten", dc.geefDrukstBezetteVlucht());
     }
 
+    /**
+     * Gegeven boekingen in twee klassen, dan toont geefOmzetPerKlasse de
+     * omzet per klasse zonder de vluchten te raadplegen: times(0) bevestigt
+     * dat findAll op vluchtRepo nooit opgeroepen werd, de databank wordt niet
+     * onnodig bevraagd.
+     */
     @Test
     void omzetPerKlasseGebruiktEnkelDeBoekingen() {
         when(boekingRepo.findAll()).thenReturn(List.of(business, economy));
 
         assertEquals("ECONOMY: 129.99\nBUSINESS: 349.00", dc.geefOmzetPerKlasse());
-        // de vluchten zijn hier niet nodig: de databank wordt niet onnodig bevraagd
         verify(vluchtRepo, times(0)).findAll();
     }
 
+    /**
+     * Gegeven twee vluchten van dezelfde maatschappij, dan telt
+     * geefAantalVluchtenPerMaatschappij ze correct samen.
+     */
     @Test
     void aantalVluchtenPerMaatschappij() {
         when(vluchtRepo.findAll()).thenReturn(List.of(half, kwart));
@@ -101,12 +122,17 @@ class DomeinControllerStatistiekTest {
         assertEquals("Brussels Airlines: 2", dc.geefAantalVluchtenPerMaatschappij());
     }
 
+    /**
+     * Gegeven een vlucht met bemanning en een boeking, dan geven
+     * geefBemanning en geefPassagiers elk de juiste namen terug; times(2)
+     * bevestigt dat findAll op vluchtRepo één keer per oproep gebeurt.
+     */
     @Test
     void bemanningEnPassagiersVanEenVlucht() {
         when(vluchtRepo.findAll()).thenReturn(List.of(half, kwart));
 
         assertEquals("Jan Peeters, An Claes", dc.geefBemanning("SN123_2026-12-01"));
         assertEquals("Lisa Janssens", dc.geefPassagiers("SN123_2026-12-01"));
-        verify(vluchtRepo, times(2)).findAll(); // één keer per oproep
+        verify(vluchtRepo, times(2)).findAll();
     }
 }
