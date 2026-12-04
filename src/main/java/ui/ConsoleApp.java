@@ -15,19 +15,17 @@ import java.util.Scanner;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/*
- * FASE 7: het consolemenu (de opdracht vraagt een consoletoepassing, geen JavaFX).
- *
- * Verantwoordelijkheden:
- *  - invoer lezen en CONTROLEREN OP VORM (is het een getal, een datum, een geldige enum?)
- *  - de juiste methode van de DomeinController oproepen
- *  - het resultaat of de foutmelding tonen
- * De DOMEINREGELS (dubbele vlucht, volle vlucht, ...) controleert de UI NIET: dat doet
- * het domein, en de UI toont gewoon de boodschap van de IllegalArgumentException.
- *
- * Dependency injection: de DomeinController en de Scanner komen via de constructor
- * binnen. Daardoor kan ConsoleAppTest een Mockito-mock van de DomeinController en
- * een Scanner op een vaste tekst (in plaats van het toetsenbord) meegeven.
+/**
+ * Het consolemenu: leest invoer, controleert ENKEL de vorm (is het een getal,
+ * een datum, een geldige enum?), roept de juiste methode van de
+ * DomeinController op en toont het resultaat of de foutmelding. De
+ * domeinregels (dubbele vlucht, volle vlucht, ...) controleert deze klasse
+ * niet: dat doet het domein, en de UI toont gewoon de boodschap van de
+ * IllegalArgumentException.
+ * Cursusonderwerp: dependency injection. De DomeinController en de Scanner
+ * komen via de constructor binnen, zodat ConsoleAppTest een Mockito-mock van
+ * de DomeinController en een Scanner op een vaste tekst (in plaats van het
+ * toetsenbord) kan meegeven.
  */
 public class ConsoleApp {
 
@@ -39,11 +37,19 @@ public class ConsoleApp {
     // Set: elke vlucht maar één keer volgen, anders krijg je dubbele meldingen
     private final Set<String> gevolgdeVluchten = new HashSet<>();
 
+    /**
+     * Constructor injection: krijgt de controller en de invoerbron van buitenaf.
+     */
     public ConsoleApp(DomeinController dc, Scanner invoer) {
         this.dc = dc;
         this.invoer = invoer;
     }
 
+    /**
+     * Toont het menu en voert keuzes uit tot de gebruiker "0. Stoppen" kiest.
+     * Fouten uit het domein (IllegalArgumentException) en onverwachte fouten
+     * worden getoond zonder het programma te stoppen.
+     */
     public void start() {
         long keuze;
         do {
@@ -61,6 +67,9 @@ public class ConsoleApp {
         } while (keuze != 0);
     }
 
+    /**
+     * Toont het hoofdmenu met alle keuzes.
+     */
     private void toonMenu() {
         System.out.println("""
 
@@ -83,6 +92,9 @@ public class ConsoleApp {
                 ================================""");
     }
 
+    /**
+     * Voert de actie uit die bij een menukeuze hoort.
+     */
     // switch met pijlen (->): geen break nodig, er "valt" niets door naar de volgende case
     private void voerUit(long keuze) {
         switch ((int) keuze) {
@@ -104,6 +116,9 @@ public class ConsoleApp {
 
     // ===================== vluchten =====================
 
+    /**
+     * Leest de gegevens van een nieuwe vlucht in en maakt ze aan via de controller.
+     */
     private void maakVlucht() {
         String nummer = leesTekst("Vluchtnummer (bv. SN999)");
         LocalDateTime vertrek = leesDatumTijd("Vertrek");
@@ -115,6 +130,9 @@ public class ConsoleApp {
         System.out.println("Vlucht aangemaakt: " + sleutel);
     }
 
+    /**
+     * Leest een vluchtsleutel en de nieuwe status in en past ze toe.
+     */
     private void wijzigStatus() {
         String sleutel = leesSleutel();
         VluchtStatus status = leesKeuze("Nieuwe status", VluchtStatus.class);
@@ -122,11 +140,18 @@ public class ConsoleApp {
         System.out.println("Status gewijzigd.");
     }
 
+    /**
+     * Verwijdert de opgegeven vlucht.
+     */
     private void verwijderVlucht() {
         dc.verwijderVlucht(leesSleutel());
         System.out.println("Vlucht verwijderd.");
     }
 
+    /**
+     * Registreert een nieuwe statuslistener voor een vlucht, als die nog niet
+     * gevolgd wordt.
+     */
     private void volgVlucht() {
         String sleutel = leesSleutel().toUpperCase();
         if (gevolgdeVluchten.contains(sleutel)) {
@@ -140,6 +165,9 @@ public class ConsoleApp {
         System.out.println("Je krijgt nu een melding bij elke statuswijziging van " + sleutel);
     }
 
+    /**
+     * Toont bemanning, passagiers en boekingen van een vlucht.
+     */
     private void toonDetails() {
         String sleutel = leesSleutel();
         System.out.println("Bemanning:  " + dc.geefBemanning(sleutel));
@@ -150,6 +178,9 @@ public class ConsoleApp {
 
     // ===================== boekingen =====================
 
+    /**
+     * Leest de gegevens van een nieuwe boeking in en maakt ze aan via de controller.
+     */
     private void boekVlucht() {
         String sleutel = leesSleutel();
         String paspoort = leesCode("Paspoortnummer passagier (bv. EP7654321)");
@@ -161,12 +192,18 @@ public class ConsoleApp {
         System.out.println("Geboekt, boekingsnummer #" + id);
     }
 
+    /**
+     * Wijzigt het stoelnummer van een boeking.
+     */
     private void wijzigStoel() {
         long id = leesGetal("Boekingsnummer");
         dc.wijzigStoel(id, leesTekst("Nieuw stoelnummer"));
         System.out.println("Stoel gewijzigd.");
     }
 
+    /**
+     * Annuleert een boeking.
+     */
     private void annuleerBoeking() {
         dc.annuleerBoeking(leesGetal("Boekingsnummer"));
         System.out.println("Boeking geannuleerd.");
@@ -174,6 +211,9 @@ public class ConsoleApp {
 
     // ===================== overzichten =====================
 
+    /**
+     * Toont alle statistiekoverzichten na elkaar.
+     */
     private void toonOverzichten() {
         toonTitel("Aantal vluchten per maatschappij");
         System.out.println(dc.geefAantalVluchtenPerMaatschappij());
@@ -189,6 +229,9 @@ public class ConsoleApp {
 
     // ===================== hulpmethoden: uitvoer =====================
 
+    /**
+     * Toont een lijst van regels, of een melding als de lijst leeg is.
+     */
     private void toonLijst(List<String> lijst) {
         if (lijst.isEmpty()) {
             System.out.println("(niets gevonden)");
@@ -197,6 +240,9 @@ public class ConsoleApp {
         }
     }
 
+    /**
+     * Toont een titelregel binnen het overzichtenmenu.
+     */
     private void toonTitel(String titel) {
         System.out.printf("%n--- %s ---%n", titel);
     }
@@ -205,20 +251,32 @@ public class ConsoleApp {
     // Elke methode blijft vragen tot de VORM klopt. Zo komt er nooit een
     // NumberFormatException of DateTimeParseException tot in het menu.
 
+    /**
+     * Leest één regel vrije tekst in.
+     */
     private String leesTekst(String vraag) {
         System.out.print(vraag + ": ");
         return invoer.nextLine();
     }
 
+    /**
+     * Leest een code in en zet ze om naar hoofdletters.
+     */
     // codes (IATA, registratie, paspoort) staan in hoofdletters in de databank
     private String leesCode(String vraag) {
         return leesTekst(vraag).trim().toUpperCase();
     }
 
+    /**
+     * Leest een vluchtsleutel in.
+     */
     private String leesSleutel() {
         return leesTekst("Vlucht (sleutel, bv. SN123_2026-12-01)").trim();
     }
 
+    /**
+     * Blijft vragen tot een geldig geheel getal ingevoerd wordt.
+     */
     private long leesGetal(String vraag) {
         while (true) {
             try {
@@ -229,6 +287,9 @@ public class ConsoleApp {
         }
     }
 
+    /**
+     * Blijft vragen tot een geldige datum en tijd ingevoerd wordt.
+     */
     private LocalDateTime leesDatumTijd(String vraag) {
         while (true) {
             try {
@@ -239,6 +300,9 @@ public class ConsoleApp {
         }
     }
 
+    /**
+     * Blijft vragen tot een geldig bedrag ingevoerd wordt.
+     */
     private BigDecimal leesBedrag(String vraag) {
         while (true) {
             try {
@@ -250,15 +314,14 @@ public class ConsoleApp {
         }
     }
 
-    /*
-     * Generieke methode om EENDER welke enum in te lezen (VluchtStatus, Klasse, ...).
-     *
-     * <E extends Enum<E>>: upper bound, net zoals <T extends Comparable<T>> uit de cursus.
-     * Daardoor weet de compiler dat E een enum is en kunnen we Enum.valueOf en name()
-     * gebruiken.
-     * Class<E> type: door type erasure bestaat E niet tijdens het uitvoeren. Om de
-     * constanten op te vragen hebben we de echte klasse nodig (hetzelfde idee als
-     * Class<T> in GenericDaoJpa).
+    /**
+     * Leest eender welke enum in (VluchtStatus, Klasse, ...) en blijft vragen
+     * tot de invoer een geldige constante is.
+     * {@code <E extends Enum<E>>} is een upper bound, net zoals
+     * {@code <T extends Comparable<T>>} uit de cursus: zo weet de compiler dat
+     * E een enum is en kunnen Enum.valueOf en name() gebruikt worden.
+     * Class&lt;E&gt; type is nodig om door type erasure toch de constanten van
+     * E te kunnen opvragen (hetzelfde idee als Class&lt;T&gt; in GenericDaoJpa).
      */
     private <E extends Enum<E>> E leesKeuze(String vraag, Class<E> type) {
         String opties = Arrays.stream(type.getEnumConstants())

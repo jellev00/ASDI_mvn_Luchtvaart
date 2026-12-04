@@ -3,28 +3,31 @@ package ui;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
-/*
- * De "view" van het Observer-patroon (MVC_Observer.pdf), maar dan in de console.
- * - Vlucht is het model (subject, met PropertyChangeSupport)
- * - de DomeinController/ConsoleApp is de controller (wijzigt het model)
- * - deze klasse is de view: ze wordt verwittigd en toont de wijziging.
- *
+/**
+ * De "view" van het Observer-patroon, in de console. Vlucht is het model
+ * (subject, met PropertyChangeSupport), ConsoleApp/DomeinController is de
+ * controller (wijzigt het model), en deze klasse is de view: ze wordt
+ * verwittigd en toont de wijziging.
  * propertyChange wordt opgeroepen door firePropertyChange in Vlucht.setStatus.
  * Het event bevat zelf de naam van de property en de oude en nieuwe waarde,
- * dus deze klasse hoeft niet te weten wie het subject is.
- *
- * FASE 7: de view onthoudt welke vlucht ze volgt, zodat de melding in het menu
- * duidelijk is wanneer je meerdere vluchten volgt. Zo hoeft de view de entiteit
- * Vlucht niet te kennen (evt.getSource() zou een Vlucht-object zijn).
+ * dus deze klasse hoeft niet te weten wie het subject is. Ze onthoudt enkel
+ * welke vlucht ze volgt, zodat de melding duidelijk is wanneer je meerdere
+ * vluchten volgt, zonder de entiteit Vlucht te moeten kennen.
  */
 public class VluchtStatusConsoleView implements PropertyChangeListener {
 
     private final String sleutel;
 
+    /**
+     * Onthoudt de sleutel van de gevolgde vlucht, om in de melding te tonen.
+     */
     public VluchtStatusConsoleView(String sleutel) {
         this.sleutel = sleutel;
     }
 
+    /**
+     * Toont een melding zodra de property "status" wijzigt.
+     */
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         if (evt.getPropertyName().equals("status")) {

@@ -7,15 +7,12 @@ import util.JPAUtil;
 
 import java.util.Scanner;
 
-/*
- * FASE 7: het startpunt van de applicatie.
- *  1. testdata wegschrijven (drop-and-create maakt de databank bij elke start leeg)
- *  2. de DomeinController aanmaken (met de echte DAO's)
- *  3. het consolemenu starten
- *  4. alles netjes afsluiten, ook als er een fout gebeurt (finally)
- *
- * Een snelle demo zonder invoer: voer ui.DemoScenario uit.
- * JDK 21: klassieke static main.
+/**
+ * Het startpunt van de applicatie: vult de databank met testdata (drop-and-create
+ * maakt ze bij elke start leeg), maakt de DomeinController met de echte DAO's
+ * aan en start het consolemenu (ConsoleApp). In de finally wordt alles netjes
+ * afgesloten, ook als er een fout gebeurt. Voor een snelle demo zonder invoer
+ * bestaat ui.DemoScenario.
  */
 public class StartUp {
 
