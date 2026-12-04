@@ -17,7 +17,9 @@
     </properties>
 
     <dependencies>
-        <!-- Lombok -->
+        <!-- Lombok: genereert getters, constructors, ... via annotatieverwerking;
+             scope "provided" omdat enkel de compiler Lombok nodig heeft, niet de
+             gecompileerde applicatie. -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
@@ -39,7 +41,8 @@
             <version>26.7.0</version>
         </dependency>
 
-        <!-- JUnit (bevat ook junit-jupiter-params voor @ParameterizedTest) -->
+        <!-- JUnit (bevat ook junit-jupiter-params voor @ParameterizedTest); enkel nodig
+             tijdens het testen, dus scope "test". -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -47,14 +50,15 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Mockito -->
+        <!-- Mockito: maakt mocks van de DAO-interfaces (en van DomeinController) voor de
+             unit tests, zodat die zonder echte databank kunnen draaien. -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
             <version>${mockito.version}</version>
             <scope>test</scope>
         </dependency>
-        <!-- nodig voor @ExtendWith(MockitoExtension.class) -->
+        <!-- nodig voor @ExtendWith(MockitoExtension.class), de JUnit-integratie van Mockito -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
@@ -70,7 +74,8 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.14.1</version>
                 <configuration>
-                    <!-- sinds JDK 23 worden annotation processors (zoals Lombok) niet meer automatisch gevonden -->
+                    <!-- annotation processors (zoals Lombok) worden niet meer automatisch
+                         gevonden, dus Lombok moet hier expliciet als processor opgegeven worden -->
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
@@ -80,8 +85,8 @@
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
-            <!-- FASE 5: voert de tests uit bij "mvn test" (Maven-venster: Lifecycle -> test).
-                 argLine = dezelfde VM-opties als in IntelliJ, nodig voor Mockito. -->
+            <!-- voert de tests uit bij "mvn test"; argLine geeft Mockito de nodige VM-opties
+                 om op een recente JDK te kunnen werken (dynamic agent loading, geen CDS-share). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

@@ -11,10 +11,12 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/*
- * Luchthaven kent zijn vluchten NIET (geen List<Vlucht>).
- * "Vertrekken per luchthaven" maken we later met een stream + groupingBy
- * op de lijst vluchten: dat is net de Map-leerstof.
+/**
+ * Domeinentiteit voor een luchthaven. Cursusonderwerp: JPA zonder omgekeerde
+ * relatie. Luchthaven houdt geen lijst vluchten bij (geen List&lt;Vlucht&gt;):
+ * "vertrekken per luchthaven" wordt elders opgebouwd met een stream en
+ * groupingBy op de lijst vluchten (zie VluchtStatistiek), wat net de
+ * Collections/Map-leerstof toont.
  */
 @Entity
 @Table(name = "luchthavens")
@@ -28,6 +30,7 @@ public class Luchthaven {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // unique = true, length = 3: de IATA-code is altijd 3 letters en uniek
     @Column(unique = true, length = 3)
     private String iataCode; // bv. "BRU"
 
@@ -35,6 +38,11 @@ public class Luchthaven {
 
     private String stad;
 
+    /**
+     * Maakt een luchthaven met een geldige IATA-code, naam en stad.
+     * @throws IllegalArgumentException als de IATA-code niet uit 3 letters bestaat,
+     *         of naam/stad ontbreken
+     */
     public Luchthaven(String iataCode, String naam, String stad) {
         if (iataCode == null || !iataCode.trim().matches("[A-Za-z]{3}")) {
             throw new IllegalArgumentException("IATA-code van een luchthaven bestaat uit 3 letters");
@@ -50,6 +58,9 @@ public class Luchthaven {
         this.stad = stad.trim();
     }
 
+    /**
+     * Leesbare weergave met IATA-code en stad.
+     */
     @Override
     public String toString() {
         return "%s (%s)".formatted(iataCode, stad);

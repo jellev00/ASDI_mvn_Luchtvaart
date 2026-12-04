@@ -10,16 +10,11 @@ import util.JPAUtil;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/*
- * FASE 7: dit was StartUp in fase 4-6. Bewaard als DemoScenario: voert in één keer
- * ALLE functionaliteit uit, zonder invoer. Handig op het mondeling om snel alles te tonen.
- * Het echte programma start nu via StartUp (met het consolemenu).
- *
- * De UI werkt ENKEL via de DomeinController.
- * Geen EntityManager, geen entiteiten (behalve de enums als invoerwaarden).
- * In fase 7 wordt dit een echt consolemenu.
- *
- * JDK 21: klassieke static main en System.out.println.
+/**
+ * Doorloopt in één keer alle functionaliteit zonder invoer, handig om snel
+ * alles te tonen. De UI werkt hier, net als in ConsoleApp, enkel via de
+ * DomeinController: geen EntityManager, geen entiteiten (behalve de enums als
+ * invoerwaarden). Het echte programma start via StartUp, met het consolemenu.
  */
 public class DemoScenario {
 
@@ -63,7 +58,7 @@ public class DemoScenario {
             toon("Polymorfe zoekopdracht op Persoon");
             dc.zoekPersonen("peeters").forEach(System.out::println);
 
-            // ---------- FASE 6: overzichten ----------
+            // ---------- overzichten ----------
             toon("Aantal vluchten per maatschappij (groupingBy + counting)");
             System.out.println(dc.geefAantalVluchtenPerMaatschappij());
 
@@ -91,11 +86,17 @@ public class DemoScenario {
         }
     }
 
+    /**
+     * Toont een titelregel tussen twee demo-onderdelen.
+     */
     private static void toon(String titel) {
         System.out.printf("%n=== %s ===%n", titel);
     }
 
-    // voert een actie uit waarvan we een fout verwachten en toont de foutmelding
+    /**
+     * Voert een actie uit waarvan een IllegalArgumentException verwacht wordt
+     * en toont de foutmelding in plaats van het programma te laten crashen.
+     */
     private static void probeer(Runnable actie) {
         try {
             actie.run();

@@ -4,13 +4,15 @@
              xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_2.xsd"
              version="3.2">
 
-    <!-- Plaats dit bestand in: src/main/resources/META-INF/persistence.xml -->
-    <!-- Gebruik dezelfde MySQL-gebruiker en hetzelfde wachtwoord op Mac en Windows -->
+    <!-- De persistence unit "luchtvaart": RESOURCE_LOCAL (de applicatie beheert zelf de
+         transacties via de EntityManager, geen applicatieserver nodig) met EclipseLink
+         als JPA-provider. -->
     <persistence-unit name="luchtvaart" transaction-type="RESOURCE_LOCAL">
         <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
 
-        <!-- Alle entiteiten, ook de abstracte superklasse Persoon. Enums horen hier NIET:
-             dat zijn geen entiteiten. -->
+        <!-- Alle entiteiten, ook de abstracte superklasse Persoon (die heeft @Entity met
+             JOINED). Enums (VluchtStatus, Klasse, ToestelType) horen hier niet: dat zijn
+             geen entiteiten. -->
         <class>domein.Persoon</class>
         <class>domein.Piloot</class>
         <class>domein.Passagier</class>
@@ -22,20 +24,22 @@
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
+            <!-- JDBC-verbinding met de lokale MySQL-server; createDatabaseIfNotExist maakt
+                 de schema "luchtvaart" zelf aan als die nog niet bestaat. -->
             <property name="jakarta.persistence.jdbc.url"
                       value="jdbc:mysql://localhost:3306/luchtvaart?createDatabaseIfNotExist=true"/>
             <property name="jakarta.persistence.jdbc.user" value="root"/>
             <property name="jakarta.persistence.jdbc.password" value="root"/>
             <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
 
-            <!-- wist en maakt bij elke start alle tabellen opnieuw: enkel tijdens ontwikkeling -->
+            <!-- drop-and-create: wist en maakt bij elke start alle tabellen opnieuw op basis
+                 van de entiteiten, enkel geschikt tijdens ontwikkeling (DataSeeder vult de
+                 lege databank daarna met testdata). -->
             <property name="jakarta.persistence.schema-generation.database.action"
                       value="drop-and-create"/>
 
-            <!-- enkel waarschuwingen tonen -->
+            <!-- WARNING: enkel waarschuwingen en fouten tonen in de console, geen SQL-logging -->
             <property name="eclipselink.logging.level" value="WARNING"/>
-            <!-- tijdelijk aanzetten om de SQL-statements in de console te zien:
-            <property name="eclipselink.logging.level" value="FINE"/> -->
         </properties>
     </persistence-unit>
 </persistence>

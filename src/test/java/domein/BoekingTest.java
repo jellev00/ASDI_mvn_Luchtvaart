@@ -15,11 +15,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Unit tests van Boeking: geldigheidsregels en de koppeling met Vlucht.
+ * Zonder Mockito: Vlucht, Boeking en Passagier zijn gewone Java-objecten,
+ * geen databank nodig.
+ */
 class BoekingTest {
 
     private Vlucht vlucht;
     private Passagier lisa;
 
+    /**
+     * Maakt voor elke test een nieuwe vlucht en één passagier aan.
+     */
     @BeforeEach
     void setUp() {
         Luchtvaartmaatschappij sn = new Luchtvaartmaatschappij("Brussels Airlines", "SN");
@@ -30,6 +38,10 @@ class BoekingTest {
         lisa = new Passagier("Lisa Janssens", LocalDate.of(1999, 5, 5), "EP1", "lisa@mail.be");
     }
 
+    /**
+     * Gegeven geldige boekingsgegevens, dan wordt het stoelnummer in
+     * hoofdletters opgeslagen en staat de boeking bij de vlucht (inverse side consistent).
+     */
     @Test
     void geldigeBoekingKomtBijDeVluchtEnStoelInHoofdletters() {
         Boeking boeking = new Boeking(vlucht, lisa, "12a", Klasse.BUSINESS, new BigDecimal("349.00"));
@@ -38,8 +50,10 @@ class BoekingTest {
         assertTrue(vlucht.getBoekingen().contains(boeking));
     }
 
-    /*
-     * Grenswaarde 0 en een negatieve waarde, plus null (@NullSource).
+    /**
+     * Wanneer de prijs null, 0 of negatief is (grenswaarde 0 en een
+     * negatieve waarde via @NullSource en @ValueSource), dan gooit de
+     * constructor een IllegalArgumentException en blijft de boekingenlijst leeg.
      * JUnit zet de Strings automatisch om naar BigDecimal (het parametertype).
      */
     @ParameterizedTest
@@ -51,6 +65,10 @@ class BoekingTest {
         assertTrue(vlucht.getBoekingen().isEmpty());
     }
 
+    /**
+     * Wanneer het stoelnummer null, leeg of enkel witruimte is, dan gooit de
+     * constructor een IllegalArgumentException.
+     */
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" "})
@@ -59,6 +77,9 @@ class BoekingTest {
                 () -> new Boeking(vlucht, lisa, stoel, Klasse.ECONOMY, new BigDecimal("100.00")));
     }
 
+    /**
+     * Wanneer de klasse null is, dan gooit de constructor een IllegalArgumentException.
+     */
     @Test
     void klasseIsVerplicht() {
         assertThrows(IllegalArgumentException.class,

@@ -5,15 +5,21 @@ import domein.Persoon;
 
 import java.util.List;
 
-/*
- * DAO op de ABSTRACTE superklasse Persoon: findAll() en get(id) geven hier
- * piloten EN passagiers terug (polymorfie dankzij @Entity + JOINED).
+/**
+ * Repository-interface op de abstracte superklasse Persoon: findAll() en
+ * get(id) (uit GenericDao) geven hier piloten én passagiers terug, polymorfie
+ * dankzij @Entity met JOINED op Persoon.
  */
 public interface PersoonDao extends GenericDao<Persoon> {
 
-    // polymorfe zoekopdracht: piloten en passagiers samen
+    /**
+     * Zoekt piloten en passagiers samen op (deel van) hun naam: polymorfe zoekopdracht.
+     */
     List<Persoon> zoekOpNaam(String deelVanNaam);
 
-    // paspoortnummer is uniek: precies één passagier of een exception
+    /**
+     * Zoekt de passagier met dit paspoortnummer op; paspoortnummer is uniek,
+     * dus precies één resultaat of een exception.
+     */
     Passagier geefPassagier(String paspoortnummer);
 }

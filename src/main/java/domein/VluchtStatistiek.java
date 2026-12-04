@@ -7,30 +7,25 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-/*
- * FASE 6: alle Map-verwerkingen op één plaats (zoals BierWinkel.java in de oefening).
- * De methoden krijgen gewone lijsten binnen en hebben GEEN DAO's nodig: daardoor
- * test je ze zonder Mockito (VluchtStatistiekTest). De DomeinController haalt de
- * lijsten op via de DAO's en geeft ze door.
- *
- * Overzicht (leerstof Collections_Map.pdf, hoofdstuk 7 "Van Collection naar Map"):
- *
- *   aantalVluchtenPerMaatschappij  groupingBy(sleutel, TreeMap::new, counting())
- *   vroegsteVluchtPerNummer        toMap(sleutel, waarde, MERGE-FUNCTIE, TreeMap::new)
- *   bezettingsgraadPerVlucht       toMap(sleutel, waarde)   - sleutel is uniek
- *   omzetPerKlasse                 toMap(sleutel, waarde, BigDecimal::add, TreeMap::new)
- *   vertrekkenPerLuchthaven        groupingBy(..., toList()) + entrySet() -> één String
+/**
+ * Bundelt alle Map-verwerkingen op één plaats, los van de repository-laag.
+ * Cursusonderwerp: Collections/Map (groupingBy, toMap, merge-functies).
+ * De methoden krijgen gewone lijsten binnen en hebben geen DAO's nodig: daardoor
+ * zijn ze zonder Mockito testbaar (VluchtStatistiekTest). De DomeinController
+ * haalt de lijsten op via de DAO's en geeft ze hier enkel door.
+ * Static utility class (private constructor): geen toestand, dus geen objecten nodig.
  */
 public final class VluchtStatistiek {
 
     private VluchtStatistiek() {
     }
 
-    /*
-     * groupingBy: de vluchten worden GEGROEPEERD per sleutel (naam van de maatschappij).
-     *  - TreeMap::new kiest de implementatie: sleutels alfabetisch gesorteerd.
-     *  - Collectors.counting() bepaalt de waarde: het aantal vluchten in de groep.
-     *    counting() geeft een Long, daarom Map<String, Long>.
+    /**
+     * Telt het aantal vluchten per maatschappij.
+     * groupingBy groepeert de vluchten per sleutel (naam van de maatschappij);
+     * TreeMap::new kiest de implementatie zodat de sleutels alfabetisch gesorteerd
+     * zijn; Collectors.counting() levert als waarde het aantal vluchten in de groep
+     * (een Long, dus Map&lt;String, Long&gt;).
      */
     public static Map<String, Long> aantalVluchtenPerMaatschappij(List<Vlucht> vluchten) {
         return vluchten.stream()
@@ -38,14 +33,14 @@ public final class VluchtStatistiek {
                         TreeMap::new, Collectors.counting()));
     }
 
-    /*
-     * toMap: elke vlucht wordt één waarde in de Map, met het vluchtnummer als sleutel.
-     *
-     * DE VALKUIL: SN123 vliegt elke dag, dus twee vluchten leveren dezelfde sleutel op.
+    /**
+     * Zoekt per vluchtnummer de vroegst vertrekkende vlucht.
+     * toMap zet elke vlucht om naar één waarde met het vluchtnummer als sleutel,
+     * maar SN123 vliegt elke dag: twee vluchten leveren dus dezelfde sleutel op.
      * Zonder merge-functie gooit toMap dan een IllegalStateException (duplicate key).
-     * De merge-functie (v1, v2) -> ... beslist welke waarde blijft: hier de vlucht
-     * met de vroegste vertrektijd.
-     * De 4de parameter TreeMap::new kan enkel als je ook een merge-functie meegeeft.
+     * De merge-functie (v1, v2) -&gt; ... beslist welke vlucht blijft: die met de
+     * vroegste vertrektijd. De 4de parameter TreeMap::new kan enkel samen met een
+     * merge-functie meegegeven worden.
      */
     public static Map<String, Vlucht> vroegsteVluchtPerNummer(List<Vlucht> vluchten) {
         return vluchten.stream()
@@ -56,25 +51,24 @@ public final class VluchtStatistiek {
                         TreeMap::new));
     }
 
-    /*
-     * toMap zonder merge-functie: dat mag hier, want de sleutel (vluchtnummer + datum)
-     * is UNIEK. Dit is precies het verschil met vroegsteVluchtPerNummer.
-     * Bewust een String als sleutel en geen Vlucht: een entiteit als Map-sleutel
-     * hangt af van equals/hashCode, en dat is bij JPA-entiteiten lastig.
+    /**
+     * Geeft de bezettingsgraad per vlucht, met de unieke vluchtsleutel (vluchtnummer
+     * + datum) als Map-sleutel. Omdat die sleutel uniek is, is hier geen
+     * merge-functie nodig, in tegenstelling tot vroegsteVluchtPerNummer. Bewust een
+     * String als sleutel en geen Vlucht-object: een entiteit als Map-sleutel hangt
+     * af van equals/hashCode, en dat is bij JPA-entiteiten lastig.
      */
     public static Map<String, Double> bezettingsgraadPerVlucht(List<Vlucht> vluchten) {
         return vluchten.stream()
                 .collect(Collectors.toMap(Vlucht::getSleutel, Vlucht::getBezettingsgraad));
     }
 
-    /*
-     * toMap met merge-functie om te SOMMEREN: komt een klasse een tweede keer voor,
-     * dan worden de twee prijzen opgeteld met BigDecimal::add.
-     * Waarom niet groupingBy? In de les zagen we groupingBy enkel met counting().
-     * Met toMap + merge-functie blijven we binnen de leerstof en tonen we dat we
-     * begrijpen wat de merge-functie doet.
-     * TreeMap met een enum als sleutel: enums zijn Comparable, ze worden gesorteerd
-     * in de volgorde van declaratie (ECONOMY, BUSINESS, FIRST), niet alfabetisch.
+    /**
+     * Som van de omzet per boekingsklasse.
+     * toMap met merge-functie BigDecimal::add: komt een klasse een tweede keer
+     * voor, dan worden de twee prijzen opgeteld in plaats van dat de ene de andere
+     * overschrijft. TreeMap met Klasse (een enum, dus Comparable) als sleutel
+     * sorteert in de declaratievolgorde (ECONOMY, BUSINESS, FIRST), niet alfabetisch.
      */
     public static Map<Klasse, BigDecimal> omzetPerKlasse(List<Boeking> boekingen) {
         return boekingen.stream()
@@ -82,15 +76,17 @@ public final class VluchtStatistiek {
                         BigDecimal::add, TreeMap::new));
     }
 
-    /*
-     * Twee stappen:
-     *  1. Lijst -> Map: groupingBy op IATA-code van de vertrekluchthaven, met als
-     *     waarde de lijst vluchten (Collectors.toList()).
-     *  2. Map -> één String via entrySet(): per koppel één regel "BRU: SN123, SN501".
-     *     Binnen een regel worden de vluchten op vertrektijd gesorteerd.
-     * Resultaat bv.:
+    /**
+     * Geeft per vertrekluchthaven de vluchtnummers, één regel per luchthaven,
+     * bv.:
+     * <pre>
      *     AMS: KL1724
      *     BRU: SN123, SN501, SN123
+     * </pre>
+     * Twee stappen: eerst groupingBy op IATA-code van de vertrekluchthaven naar een
+     * lijst vluchten (Collectors.toList()), daarna via entrySet() per koppel één
+     * String "IATA: vluchtnummers", waarbij de vluchten binnen een regel op
+     * vertrektijd gesorteerd worden.
      */
     public static String vertrekkenPerLuchthaven(List<Vlucht> vluchten) {
         Map<String, List<Vlucht>> perLuchthaven = vluchten.stream()

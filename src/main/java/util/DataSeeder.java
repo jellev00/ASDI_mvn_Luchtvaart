@@ -15,19 +15,25 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/*
- * Vult de (door drop-and-create lege) databank met testdata.
- * Alles gebeurt in ÉÉN transactie: lukt één persist niet, dan wordt niets bewaard.
- *
- * Omdat er GEEN cascade staat op de relaties, moet elk object zelf ge-persist
- * worden. De volgorde is belangrijk: eerst de objecten waarnaar verwezen wordt
- * (maatschappij, luchthaven, ...), daarna de objecten met de foreign keys.
+/**
+ * Vult de (na drop-and-create lege) databank met testdata voor een demo. Zit
+ * boven de repository-laag: werkt rechtstreeks met een EntityManager in plaats
+ * van met DAO's.
+ * Alles gebeurt in één transactie: lukt één persist niet, dan wordt niets
+ * bewaard. Er staat geen cascade op de relaties, dus moet elk object apart
+ * ge-persist worden, in de juiste volgorde: eerst de objecten waarnaar
+ * verwezen wordt (maatschappij, luchthaven, ...), daarna de objecten met de
+ * foreign keys ernaar.
  */
 public final class DataSeeder {
 
     private DataSeeder() {
     }
 
+    /**
+     * Maakt een vaste set maatschappijen, luchthavens, vliegtuigen, personen,
+     * vluchten en boekingen aan en schrijft ze in één transactie weg.
+     */
     public static void vulDatabank(EntityManager em) {
         // ---- maatschappijen ----
         Luchtvaartmaatschappij sn = new Luchtvaartmaatschappij("Brussels Airlines", "SN");

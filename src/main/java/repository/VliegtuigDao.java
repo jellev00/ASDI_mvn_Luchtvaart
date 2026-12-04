@@ -2,8 +2,14 @@ package repository;
 
 import domein.Vliegtuig;
 
+/**
+ * Specifieke repository-operaties voor Vliegtuig boven op GenericDao&lt;Vliegtuig&gt;.
+ */
 public interface VliegtuigDao extends GenericDao<Vliegtuig> {
 
-    // registratie is uniek: precies één vliegtuig of een exception
+    /**
+     * Zoekt het vliegtuig met deze registratie op; registratie is uniek, dus
+     * precies één resultaat of een exception.
+     */
     Vliegtuig geefVliegtuig(String registratie);
 }
