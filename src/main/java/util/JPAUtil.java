@@ -6,18 +6,19 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/*
- * Rechtstreeks uit de cursus (Java_Persistence_API.pdf, 3.3.1).
- * Een EntityManagerFactory aanmaken duurt lang: één keer per applicatie,
- * bijgehouden in deze utility class. Een EntityManagerFactory is thread-safe en
- * mag gedeeld worden; een EntityManager niet.
- *
- * "luchtvaart" = de naam van de persistence unit in persistence.xml.
- * Lombok @Getter op een static attribuut maakt JPAUtil.getENTITY_MANAGER_FACTORY().
+/**
+ * Houdt de ene EntityManagerFactory van de hele applicatie bij. Zit onder de
+ * repository-laag: elke GenericDaoJpa haalt hier zijn (gedeelde) EntityManager
+ * vandaan.
+ * Cursusonderwerp: JPA. Een EntityManagerFactory aanmaken is traag, dus wordt
+ * dat maar één keer per applicatie gedaan; een EntityManagerFactory is
+ * thread-safe en mag gedeeld worden, een EntityManager niet.
+ * "luchtvaart" is de naam van de persistence unit in persistence.xml.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE) // niemand mag een JPAUtil-object maken
 public class JPAUtil {
 
+    // Lombok @Getter op dit static attribuut maakt JPAUtil.getENTITY_MANAGER_FACTORY()
     @Getter
     private static final EntityManagerFactory ENTITY_MANAGER_FACTORY =
             Persistence.createEntityManagerFactory("luchtvaart");
